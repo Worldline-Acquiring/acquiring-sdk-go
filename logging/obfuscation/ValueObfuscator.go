@@ -21,8 +21,8 @@ func (vo *valueObfuscator) obfuscateValue(value string) string {
 	if vo.fixedLength > 0 {
 		return vo.repeatMask(vo.fixedLength)
 	}
-	if valueLength < vo.keepStartCount || valueLength < vo.keepEndCount {
-		return value
+	if valueLength <= vo.keepStartCount || valueLength <= vo.keepEndCount {
+		return vo.repeatMask(valueLength)
 	}
 
 	var chars bytes.Buffer
@@ -42,7 +42,7 @@ func (vo *valueObfuscator) obfuscateValue(value string) string {
 func (vo *valueObfuscator) repeatMask(count int) string {
 	var buffer bytes.Buffer
 
-	for i := vo.keepStartCount; i < count; i++ {
+	for i := 0; i < count; i++ {
 		buffer.WriteRune(vo.maskCharacter)
 	}
 

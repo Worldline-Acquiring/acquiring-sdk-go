@@ -33,6 +33,7 @@ func (o BodyObfuscator) obfuscateValue(value interface{}, rule Rule) (string, er
 	if boolVal, ok := value.(bool); ok {
 		return rule(strconv.FormatBool(boolVal)), nil
 	}
+
 	return "", errInvalidDataType
 }
 
@@ -44,14 +45,13 @@ func (o BodyObfuscator) navigateJSON(content interface{}) error {
 	if contentMap, ok := content.(map[string]interface{}); ok {
 		for name, obj := range contentMap {
 			_, isMap := obj.(map[string]interface{})
-			if rule, ok := o.rules[name]; ok && !isMap {
+			if rule, ok := o.rules[name]; ok && !isMap && obj != nil {
 				obfuscatedValue, err := o.obfuscateValue(obj, rule)
 				if err != nil {
 					return err
 				}
 
 				contentMap[name] = obfuscatedValue
-
 			} else {
 				err := o.navigateJSON(obj)
 				if err != nil {
@@ -73,7 +73,7 @@ func (o BodyObfuscator) navigateJSON(content interface{}) error {
 	return nil
 }
 
-// ObfuscateBody obfuscates the given body as necessary
+// ObfuscateBody obfuscates the given body as necessary.
 func (o BodyObfuscator) ObfuscateBody(body string) (string, error) {
 	if strings.TrimSpace(body) == "" {
 		return body, nil
@@ -81,7 +81,9 @@ func (o BodyObfuscator) ObfuscateBody(body string) (string, error) {
 
 	var parsedJSON interface{}
 	err := json.Unmarshal([]byte(body), &parsedJSON)
-	if _, ok := err.(*json.SyntaxError); ok {
+
+	var syntaxError *json.SyntaxError
+	if errors.As(err, &syntaxError) {
 		return body, nil
 	}
 	if err != nil {
@@ -105,20 +107,35 @@ func (o BodyObfuscator) ObfuscateBody(body string) (string, error) {
 // This will contain some pre-defined obfuscation rules, as well as any provided custom rules.
 func NewBodyObfuscator(customRules map[string]Rule) BodyObfuscator {
 	rules := ruleMap{
-		"address":                 All(),
-		"authenticationValue":     KeepingStartCount(4),
-		"bin":                     KeepingStartCount(6),
-		"cardholderAddress":       All(),
-		"cardholderPostalCode":    All(),
-		"cardNumber":              KeepingEndCount(4),
-		"cardSecurityCode":        All(),
-		"city":                    All(),
-		"cryptogram":              KeepingStartCount(4),
-		"expiryDate":              KeepingEndCount(4),
-		"name":                    All(),
-		"paymentAccountReference": KeepingStartCount(6),
-		"postalCode":              All(),
-		"stateCode":               All(),
+		"address":                    All(),
+		"authenticationValue":        KeepingStartCount(4),
+		"bin":                        KeepingStartCount(6),
+		"cardholderAddress":          All(),
+		"cardholderPostalCode":       All(),
+		"cardNumber":                 KeepingEndCount(4),
+		"cardSecurityCode":           All(),
+		"city":                       All(),
+		"countrySubdivisionCode":     All(),
+		"cryptogram":                 KeepingStartCount(4),
+		"customerServiceEmail":       All(),
+		"customerServicePhoneNumber": All(),
+		"encryptedPinBlock":          FixedLength(8),
+		"expiryDate":                 KeepingEndCount(4),
+		"keySerialNumber":            FixedLength(8),
+		"latitude":                   All(),
+		"longitude":                  All(),
+		"merchantCity":               All(),
+		"merchantName":               All(),
+		"name":                       All(),
+		"paymentAccountReference":    KeepingStartCount(6),
+		"postalCode":                 All(),
+		"randomValue":                FixedLength(8),
+		"retailerName":               All(),
+		"stateCode":                  All(),
+		"taxId":                      All(),
+		"track2Data":                 FixedLength(8),
+		"value":                      All(),
+		"zonePinKeyId":               FixedLength(8),
 	}
 
 	for name, rule := range customRules {

@@ -100,6 +100,7 @@ func TestObfuscateBodyWithCustomCardRule(t *testing.T) {
 			}
 			i++
 		}
+
 		return chars.String()
 	}
 	bodyObfuscator := NewBodyObfuscator(ruleMap{
@@ -113,6 +114,25 @@ func TestObfuscateBodyWithCustomCardRule(t *testing.T) {
 
 	if cardObfuscated != obfuscatedBody {
 		t.Fatalf("TestObfuscateBodyWithCustomCardRule : expected \n%s\ngot\n%s", cardObfuscated, obfuscatedBody)
+	}
+}
+
+func TestObfuscateBodyWithBin(t *testing.T) {
+	binObfuscated := `{
+    "bin": "123456**"
+}`
+	binUnobfuscated := `{
+    "bin": "12345678"
+}`
+
+	obfuscatedBody, err := DefaultBodyObfuscator().ObfuscateBody(binUnobfuscated)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if binObfuscated != obfuscatedBody {
+		t.Fatalf("TestObfuscateBodyWithBin : expected \n%s\ngot\n%s", binObfuscated, obfuscatedBody)
 	}
 }
 

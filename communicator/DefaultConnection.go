@@ -5,7 +5,6 @@ import (
 	"crypto/tls"
 	"encoding/base64"
 	"errors"
-	"fmt"
 	"io"
 	"mime/multipart"
 	"net"
@@ -248,12 +247,6 @@ func (c *DefaultConnection) logError(id string, err error) {
 	}
 }
 
-var quoteEscaper = strings.NewReplacer("\\", "\\\\", `"`, "\\\"")
-
-func escapeQuotes(s string) string {
-	return quoteEscaper.Replace(s)
-}
-
 func (c *DefaultConnection) createMultipartReader(body *communication.MultipartFormDataObject) (io.ReadCloser, error) {
 	r, w := io.Pipe()
 
@@ -277,7 +270,7 @@ func (c *DefaultConnection) createMultipartReader(body *communication.MultipartF
 		for name, file := range body.GetFiles() {
 			// Do not use writer.CreateFormFile because it does not allow a custom content type
 			header := textproto.MIMEHeader{}
-			header.Set("Content-Disposition", fmt.Sprintf(`form-data; name="%s"; filename="%s"`, escapeQuotes(name), escapeQuotes(file.GetFileName())))
+			header.Set("Content-Disposition", multipart.FileContentDisposition(name, file.GetFileName()))
 			header.Set("Content-Type", file.GetContentType())
 			pw, err := writer.CreatePart(header)
 			if err != nil {
